@@ -1,0 +1,147 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Hotel Vinayak Billing</title><meta name="theme-color" content="#14532d"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hotel Vinayak"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--g:#14532d;--g2:#16a34a;--bg:#f2f8f4;--c:#fff;--t:#14231a;--m:#5b6b61;--b:#d3e2d8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1710;--c:#13241a;--t:#e8f3ec;--m:#9bb0a2;--b:#264033}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--t);display:flex;flex-direction:column}
+header{background:var(--g);color:#fff;padding:12px 16px;font-weight:700;font-size:18px}
+header small{display:block;font-weight:400;opacity:.8;font-size:12px}
+main{flex:1;overflow:auto;padding:14px;max-width:900px;width:100%;margin:0 auto}
+nav{display:flex;background:var(--g);position:sticky;bottom:0}
+nav button{flex:1;background:none;border:0;color:#cfe8d8;padding:10px 2px;font-size:11px;min-height:56px;cursor:pointer}
+nav button b{display:block;font-size:20px}nav button.on{color:#fff;background:#0f3d21}
+.card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:12px}.stat span{color:var(--m);font-size:12px}.stat b{display:block;font-size:22px;color:var(--g2)}
+input,select{width:100%;padding:12px;border:1px solid var(--b);border-radius:10px;font-size:16px;background:var(--c);color:var(--t);margin:4px 0}
+button.p,button.s,button.d{border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:600;cursor:pointer;min-height:48px}
+button.p{background:var(--g2);color:#fff}button.s{background:var(--b);color:var(--t)}button.d{background:#dc2626;color:#fff}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--b)}.row:last-child{border:0}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;max-height:260px;overflow:auto}
+.chips button{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:10px;text-align:left;color:var(--t);font-size:15px;min-height:56px;cursor:pointer}.chips button b{color:var(--g2);display:block}
+.q{display:flex;align-items:center;gap:6px}.q button{width:38px;height:38px;border-radius:10px;border:1px solid var(--b);background:var(--c);color:var(--t);font-size:20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#dcfce7;color:#166534}.badge.pending{background:#fef3c7;color:#92400e}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;z-index:9}
+#modal .box{background:var(--c);border-radius:16px;padding:14px;width:100%;max-width:440px}
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--g);color:#fff;padding:10px 16px;border-radius:99px;display:none;z-index:99}
+.receipt{background:#fff;color:#000;font-family:'Courier New',monospace;font-size:13px;padding:10px;margin:0 auto 10px;border:1px dashed #999}
+.receipt.w58{width:58mm}.receipt.w80{width:80mm}.receipt.wA4{width:100%;max-width:190mm;font-size:15px}
+.receipt h2{margin:0;text-align:center;font-size:18px}.receipt .c{text-align:center}.receipt table{width:100%;border-collapse:collapse}.receipt td,.receipt th{padding:2px 0;text-align:left}.receipt td.r,.receipt th.r{text-align:right}
+.receipt hr{border:0;border-top:1px dashed #000}
+@media print{body *{visibility:hidden}.receipt,.receipt *{visibility:visible}.receipt{position:absolute;left:0;top:0;border:0;margin:0}}
+</style></head><body>
+<header>HOTEL VINAYAK<small id="sub">Billing</small></header>
+<main id="m"></main>
+<nav id="nav"></nav><div id="modal"></div><div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const KEY='hv_v1';let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=S||{pid:10,next:1001,b:[],cu:{},p:[{id:1,n:'Tea',r:15,c:'Drinks'},{id:2,n:'Coffee',r:30,c:'Drinks'},{id:3,n:'Veg Thali',r:120,c:'Meals'},{id:4,n:'Paneer Masala',r:180,c:'Meals'},{id:5,n:'Dal Rice',r:90,c:'Meals'},{id:6,n:'Veg Sandwich',r:70,c:'Snacks'},{id:7,n:'Misal Pav',r:60,c:'Snacks'}],
+s:{name:'HOTEL VINAYAK',owner:'Dhanaji Kale',addr:'Near Bus Stop, Manerajuri',ph:'7823800429',upi:'gpay-11251576014@okbizaxis',upn:'Dhanaji Kale',foot:'THANK YOU FOR VISITING HOTEL VINAYAK!|WE HOPE TO SERVE YOU AGAIN!',w:'w80'}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+(+n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device')}};
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2500)}
+const day=ts=>new Date(ts).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+const tm=ts=>new Date(ts).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});
+const dt=ts=>new Date(ts).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric'});
+let tab='home',cart=[],disc='',cn='',cm='',q='',hq='',hm='',hd='',edit=null;
+const tabs=[['home','🏠','Home'],['bill','🧾','New Bill'],['prod','🍽️','Products'],['hist','📜','History'],['set','⚙️','Settings']];
+function go(t){tab=t;render()}
+function render(){
+ $('nav').innerHTML=tabs.map(t=>`<button class="${tab==t[0]?'on':''}" onclick="go('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join('');
+ $('sub').textContent=S.s.addr;
+ $('m').innerHTML=({home:vHome,bill:vBill,prod:vProd,hist:vHist,set:vSet})[tab]();
+}
+function sums(list){const paid=list.filter(b=>b.st=='paid');const f=m=>paid.filter(b=>b.m==m).reduce((a,b)=>a+b.t,0);return{sales:paid.reduce((a,b)=>a+b.t,0),n:list.length,cash:f('cash'),upi:f('upi'),pend:list.filter(b=>b.st=='pending').reduce((a,b)=>a+b.t,0),disc:list.reduce((a,b)=>a+b.d,0)}}
+function vHome(){const td=day(Date.now()),mo=td.slice(0,7);const T=sums(S.b.filter(b=>day(b.ts)==td)),M=sums(S.b.filter(b=>day(b.ts).startsWith(mo)));
+ return `<button class="p" style="width:100%;font-size:20px;padding:16px" onclick="go('bill')">+ New Bill</button><p></p>
+ <div class="grid"><div class="stat"><span>Today's sales</span><b>${inr(T.sales)}</b></div><div class="stat"><span>Today's bills</span><b>${T.n}</b></div><div class="stat"><span>Cash received</span><b>${inr(T.cash)}</b></div><div class="stat"><span>UPI received</span><b>${inr(T.upi)}</b></div><div class="stat"><span>UPI pending</span><b>${inr(T.pend)}</b></div><div class="stat"><span>Month sales</span><b>${inr(M.sales)}</b></div><div class="stat"><span>Products</span><b>${S.p.length}</b></div><div class="stat"><span>Customers</span><b>${Object.keys(S.cu).length}</b></div></div><p></p>
+ <div class="card"><b>Recent bills</b>${S.b.slice(0,6).map(rowB).join('')||'<p>No bills yet</p>'}</div>`}
+function rowB(b){return `<div class="row" onclick="showRc('${b.no}')" style="cursor:pointer"><div><b>${b.no}</b> <span class="badge ${b.st}">${b.m.toUpperCase()} · ${b.st}</span><br><small>${dt(b.ts)} ${tm(b.ts)} · ${esc(b.cn)}${b.cm?' · '+esc(b.cm):''}</small></div><b>${inr(b.t)}</b></div>`}
+function vBill(){const sub=cart.reduce((a,i)=>a+i.r*i.q,0),d=Math.min(Math.max(+disc||0,0),sub);
+ const list=S.p.filter(p=>(p.n+' '+(p.c||'')).toLowerCase().includes(q.toLowerCase()));
+ return `<div class="card"><input id="sq" placeholder="🔍 Search product" value="${esc(q)}" oninput="q=this.value;keep('sq')"><div class="chips">${list.map(p=>`<button onclick="add(${p.id})">${esc(p.n)}<b>${inr(p.r)}</b></button>`).join('')||'<p>No products. Add them in Products.</p>'}</div></div>
+ <div class="card"><b>Bill items</b>${cart.map((i,x)=>`<div class="row"><div>${esc(i.n)}<br><small>${inr(i.r)} each</small></div><div class="q"><button onclick="qty(${x},-1)">−</button><b>${i.q}</b><button onclick="qty(${x},1)">+</button><button onclick="cart.splice(${x},1);render()">🗑</button></div><b>${inr(i.r*i.q)}</b></div>`).join('')||'<p>Tap products to add them.</p>'}</div>
+ <div class="card"><input id="cm" inputmode="numeric" maxlength="10" placeholder="Customer mobile (optional)" value="${esc(cm)}" oninput="cm=this.value;if(S.cu[cm]){cn=S.cu[cm];$('cn').value=cn}"><input id="cn" placeholder="Customer name (blank = Walk-in)" value="${esc(cn)}" oninput="cn=this.value"><div class="row"><span style="font-size:18px">Total</span><b style="font-size:24px;color:var(--g2)">${inr(sub-d)}</b></div>
+ <div class="two"><button class="p" ${cart.length?'':'disabled'} onclick="mk('cash')">💵 Cash</button><button class="p" style="background:#1d4ed8" ${cart.length?'':'disabled'} onclick="mk('upi')">📱 UPI QR</button></div></div>`}
+function keep(id){render();const e=$(id);if(e){e.focus();const l=e.value.length;e.setSelectionRange(l,l)}}
+function add(id){const p=S.p.find(x=>x.id==id),i=cart.find(c=>c.id==id);i?i.q++:cart.push({id,n:p.n,r:p.r,q:1});render()}
+function qty(x,d){cart[x].q+=d;if(cart[x].q<1)cart.splice(x,1);render()}
+let busy=false;
+function mk(method){if(busy||!cart.length)return;busy=true;
+ const sub=cart.reduce((a,i)=>a+i.r*i.q,0),d=Math.min(Math.max(+disc||0,0),sub);
+ const b={no:'HV-'+S.next++,ts:Date.now(),cn:cn.trim()||'Walk-in',cm:cm.trim(),items:cart.map(i=>({n:i.n,r:i.r,q:i.q})),sub,d,t:sub-d,m:method,st:method=='cash'?'paid':'pending'};
+ if(b.cm&&b.cn!='Walk-in')S.cu[b.cm]=b.cn;
+ S.b.unshift(b);save();cart=[];disc='';cn='';cm='';busy=false;render();method=='upi'?showQR(b.no):showRc(b.no)}
+function vProd(){const e=S.p.find(p=>p.id==edit)||{n:'',r:'',c:''};
+ return `<div class="card"><b>${edit?'Edit product':'Add product'}</b><input id="pn" placeholder="Product name" value="${esc(e.n)}"><input id="pr" inputmode="decimal" placeholder="Price ₹" value="${esc(e.r)}"><input id="pc" placeholder="Category (optional)" value="${esc(e.c)}"><div class="two"><button class="p" onclick="saveP()">Save</button>${edit?'<button class="s" onclick="edit=null;render()">Cancel</button>':''}</div></div>
+ <div class="card"><input placeholder="🔍 Search products" oninput="pq=this.value;$('pl').innerHTML=plist()">${'<div id="pl">'+plist()+'</div>'}</div>`}
+let pq='';
+function plist(){return S.p.filter(p=>p.n.toLowerCase().includes(pq.toLowerCase())).map(p=>`<div class="row"><div>${esc(p.n)}<br><small>${esc(p.c||'')}</small></div><b>${inr(p.r)}</b><div><button class="s" onclick="edit=${p.id};render();scrollTo(0,0)">Edit</button> <button class="d" onclick="delP(${p.id})">Del</button></div></div>`).join('')||'<p>No products</p>'}
+function saveP(){const n=$('pn').value.trim(),r=parseFloat($('pr').value),c=$('pc').value.trim();
+ if(!n)return toast('Enter product name');if(!isFinite(r)||r<0)return toast('Enter a valid price (0 or more)');
+ if(edit){Object.assign(S.p.find(p=>p.id==edit),{n,r,c});edit=null}else S.p.push({id:S.pid++,n,r,c});
+ save();toast('Product saved');render()}
+function delP(id){const p=S.p.find(x=>x.id==id);ask('Delete "'+p.n+'"? Old bills keep their items.','Delete',()=>{S.p=S.p.filter(x=>x.id!=id);cart=cart.filter(c=>c.id!=id);save();closeM();render()})}
+function vHist(){const L=hl();
+ return `<div class="card"><input placeholder="🔍 Bill no, name or mobile" value="${esc(hq)}" oninput="hq=this.value;$('hl').innerHTML=grp(hl())"><div class="two"><select onchange="hm=this.value;render()"><option value="">All payments</option><option value="cash" ${hm=='cash'?'selected':''}>Cash</option><option value="upi" ${hm=='upi'?'selected':''}>UPI</option></select><input type="date" value="${hd}" onchange="hd=this.value;render()"></div></div>${hd?'<button class="s" style="margin-bottom:12px" onclick="hd=\'\';render()">Show all dates</button>':''}<div id="hl">${grp(L)}</div>`}
+function grp(L){if(!L.length)return '<div class="card">No bills</div>';const g={};L.forEach(b=>{const k=day(b.ts);(g[k]=g[k]||[]).push(b)});
+ return Object.keys(g).sort().reverse().map(k=>{const x=g[k],t=sums(x);const lbl=k==day(Date.now())?'Today':k==day(Date.now()-864e5)?'Yesterday':new Date(k+'T12:00:00+05:30').toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+ return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">${lbl}</b><span style="color:var(--m);font-size:13px">${x.length} bills</span></div><div style="color:var(--g2);font-weight:700;margin:4px 0 6px">${inr(t.sales)} <small style="color:var(--m);font-weight:400">Cash ${inr(t.cash)} · UPI ${inr(t.upi)}${t.pend?' · Pending '+inr(t.pend):''}</small></div>${x.map(rowB).join('')}</div>`}).join('')}
+function hl(){const k=hq.toLowerCase();return S.b.filter(b=>(!k||(b.no+b.cn+b.cm).toLowerCase().includes(k))&&(!hm||b.m==hm)&&(!hd||day(b.ts)==hd))}
+function rc(b){const s=S.s,f=s.foot.split('|').map(x=>`<div class="c"><b>${esc(x)}</b></div>`).join('');
+ return `<div class="receipt ${s.w}"><h2>${esc(s.name)}</h2><div class="c">${esc(s.addr)}<br>Owner: ${esc(s.owner)}<br>Mobile: ${esc(s.ph)}</div><hr>Bill No: ${b.no}<br>Date: ${dt(b.ts)} ${tm(b.ts)}<br>Customer: ${esc(b.cn)}${b.cm?'<br>Mobile: '+esc(b.cm):''}<hr>
+ <table><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Total</th></tr>${b.items.map(i=>`<tr><td>${esc(i.n)}</td><td class="r">${i.q}</td><td class="r">${i.r}</td><td class="r">${i.q*i.r}</td></tr>`).join('')}</table><hr>
+ <table>${b.d>0?`<tr><td>Subtotal</td><td class="r">${inr(b.sub)}</td></tr><tr><td>Discount</td><td class="r">${inr(b.d)}</td></tr>`:''}<tr><td><b>GRAND TOTAL</b></td><td class="r"><b>${inr(b.t)}</b></td></tr></table><hr>Payment: ${b.m=='cash'?'Cash':'UPI'}<br>Status: ${b.st.toUpperCase()}<hr>${f}</div>`}
+function openM(h){$('modal').innerHTML=`<div class="box">${h}</div>`;$('modal').style.display='flex'}
+function closeM(){$('modal').style.display='none';$('modal').innerHTML=''}
+function showRc(no){const b=S.b.find(x=>x.no==no);
+ openM(rc(b)+`<div class="two"><button class="p" onclick="pdf('${no}')">⬇ Download PDF</button><button class="s" onclick="closeM()">Close</button></div>${b.m=='upi'&&b.st=='pending'?`<p></p><div class="two"><button class="p" style="background:#1d4ed8" onclick="showQR('${no}')">Show QR</button><button class="p" onclick="paid('${no}')">Mark as Paid</button></div>`:''}`)}
+function showQR(no){const b=S.b.find(x=>x.no==no),s=S.s;
+ const url=`upi://pay?pa=${encodeURIComponent(s.upi)}&pn=${encodeURIComponent(s.upn)}&am=${b.t.toFixed(2)}&cu=INR&tn=${b.no}`;
+ openM(`<div class="receipt ${s.w}"><h2>${esc(s.name)}</h2><div class="c">Pay by UPI · ${esc(s.upn)}<br>Bill ${b.no}<br><b style="font-size:20px">${inr(b.t)}</b><div id="qr" style="display:flex;justify-content:center;margin:10px 0"></div>Works with GPay, PhonePe, Paytm, BHIM</div></div>
+ <p style="color:var(--m);font-size:13px">Payment is NOT confirmed automatically. Check the money in your UPI app, then press Mark as Paid.</p>
+ <div class="two"><button class="p" onclick="paid('${no}')">✅ Mark as Paid</button><button class="s" onclick="pdf('${no}',1)">⬇ QR as PDF</button></div><p></p><div class="two"><button class="s" onclick="showRc('${no}')">View receipt</button><button class="s" onclick="closeM()">Later</button></div>`);
+ try{new QRCode($('qr'),{text:url,width:210,height:210})}catch(e){$('qr').textContent='QR failed to load. Check internet.'}}
+function paid(no){ask('Have you received the money in your UPI app?','Yes, mark as Paid',()=>{S.b.find(x=>x.no==no).st='paid';save();render();showRc(no);toast('Marked as paid')})}
+let _y;function ask(msg,label,fn){_y=fn;openM(`<p style="font-size:17px">${esc(msg)}</p><div class="two"><button class="p" onclick="const f=_y;_y=null;f()">${esc(label)}</button><button class="s" onclick="closeM()">Cancel</button></div>`)}
+const F=[['name','Hotel name'],['owner','Owner name'],['addr','Address'],['ph','Phone'],['upi','UPI ID'],['upn','UPI display name'],['foot','Receipt footer (use | for new line)']];
+function vSet(){return `<div class="card">${F.map(f=>`<label>${f[1]}<input id="f_${f[0]}" value="${esc(S.s[f[0]])}"></label>`).join('')}<label>Receipt width<select id="f_w">${[['w58','58mm thermal'],['w80','80mm thermal'],['wA4','A4']].map(o=>`<option value="${o[0]}" ${S.s.w==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label><p></p><button class="p" style="width:100%" onclick="saveS()">Save settings</button></div>
+ <div class="card"><b>Backup</b><p style="color:var(--m);font-size:13px">Data is stored on THIS device's browser only. Export backups regularly.</p><div class="two"><button class="s" onclick="exp()">Export JSON</button><button class="s" onclick="$('imp').click()">Import JSON</button></div><input id="imp" type="file" accept=".json" style="display:none" onchange="imp(this.files[0])"></div>`}
+function saveS(){F.forEach(f=>S.s[f[0]]=$('f_'+f[0]).value.trim());S.s.w=$('f_w').value;save();toast('Settings saved');render()}
+function exp(){dl('hotel-vinayak-backup-'+day(Date.now())+'.json',JSON.stringify(S))}
+function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.p||!d.b||!d.s)throw 0;ask('Replace ALL current data with this backup?','Replace',()=>{S=d;save();closeM();render();toast('Backup restored')})}catch(e){toast('Invalid backup file')}};r.readAsText(f)}
+async function dl(name,data){try{if(window.claude){const d=await claude.use('downloads');await d.save({filename:name,data})}else{const blob=data instanceof Blob?data:new Blob([data],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}toast('File saved')}catch(e){if(!e||e.code!='declined')toast('Download failed')}}
+async function pdf(no,qr){
+ if(!window.jspdf)return toast('PDF library not loaded. Check internet.');
+ const b=S.b.find(x=>x.no==no),s=S.s,W=s.w=='w58'?58:s.w=='w80'?80:210,m=4,fs=W<100?8:11,lh=fs*.45,cw=W<100?W-2*m:120,x0=(W-cw)/2;
+ const rs=n=>'Rs. '+(+n).toLocaleString('en-IN',{maximumFractionDigits:2});
+ let img=null;
+ if(qr){const t=document.createElement('div');new QRCode(t,{text:`upi://pay?pa=${encodeURIComponent(s.upi)}&pn=${encodeURIComponent(s.upn)}&am=${b.t.toFixed(2)}&cu=INR&tn=${b.no}`,width:210,height:210});const c=t.querySelector('canvas');if(!c)return toast('QR failed');img=c.toDataURL('image/png')}
+ const R=doc=>{let y=m+3;
+  const C=(t,sz,bold)=>{doc.setFontSize(sz);doc.setFont('courier',bold?'bold':'normal');doc.splitTextToSize(String(t),cw).forEach(l=>{doc.text(l,W/2,y,{align:'center'});y+=sz*.42})};
+  const P=(a,v,bold)=>{doc.setFontSize(fs);doc.setFont('courier',bold?'bold':'normal');doc.text(a,x0,y);doc.text(v,x0+cw,y,{align:'right'});y+=lh};
+  const T=t=>{doc.setFontSize(fs);doc.setFont('courier','normal');doc.splitTextToSize(String(t),cw).forEach(l=>{doc.text(l,x0,y);y+=lh})};
+  const H=()=>{doc.setLineWidth(.2);doc.line(x0,y-lh/2,x0+cw,y-lh/2);y+=lh/2};
+  C(s.name,fs+5,1);
+  if(img){C('Pay by UPI: '+s.upn,fs);C('Bill '+b.no,fs);C(rs(b.t),fs+4,1);y+=2;const z=Math.min(cw,60);doc.addImage(img,'PNG',(W-z)/2,y,z,z);y+=z+3;C('Scan with GPay, PhonePe, Paytm, BHIM',fs-1);C('Payment is confirmed only after the owner checks the UPI app',fs-2);return y}
+  C(s.addr,fs);C('Owner: '+s.owner,fs);C('Mobile: '+s.ph,fs);y+=1;H();
+  T('Bill No: '+b.no);T('Date: '+dt(b.ts)+' '+tm(b.ts));T('Customer: '+b.cn);if(b.cm)T('Mobile: '+b.cm);H();
+  b.items.forEach(i=>{T(i.n);P('  '+i.q+' x '+i.r,String(i.q*i.r))});H();
+  if(b.d>0){P('Subtotal',rs(b.sub));P('Discount',rs(b.d))}P('GRAND TOTAL',rs(b.t),1);H();
+  T('Payment: '+(b.m=='cash'?'Cash':'UPI'));T('Status: '+b.st.toUpperCase());H();
+  s.foot.split('|').forEach(f=>C(f,fs,1));return y};
+ const {jsPDF}=window.jspdf;
+ try{const h=R(new jsPDF({unit:'mm',format:[W,3000]}))+m;
+  const doc=new jsPDF({unit:'mm',format:[W,Math.max(h,W+1,W==210?297:0)]});R(doc);
+  await dl(b.no+(qr?'-QR':'')+'.pdf',doc.output('blob'))}catch(e){toast('PDF error')}
+}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script></body></html>
